@@ -21,7 +21,8 @@ Spec: `docs/PRD.md` (user stories `US-01`..`US-07`).
 - DB migrate:     `cd server && npx prisma migrate dev --name <change>`
 - DB generate:    `cd server && npx prisma generate`
 - DB studio:      `cd server && npx prisma studio`
-- Test:           not set up yet (Session 4)
+- Test:           `npm test`             # Vitest (server API + client unit tests)
+- Test E2E:       `npm run test:e2e`     # Playwright E2E tests in e2e/
 
 ## Folder structure
 - `client/src/pages/`          one file per page
@@ -31,6 +32,7 @@ Spec: `docs/PRD.md` (user stories `US-01`..`US-07`).
 - `server/src/schemas/`        zod validation schemas
 - `server/src/lib/prisma.ts`   singleton PrismaClient instance
 - `server/prisma/schema.prisma` database schema
+- `e2e/`                       Playwright end-to-end tests
 - `docs/`                      PRD and problem statement
 
 ## Conventions
