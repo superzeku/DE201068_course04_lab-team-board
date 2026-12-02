@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+        working-directory: server
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Prepare test database
+        run: npx prisma db push
+        working-directory: server
+        env:
+          DATABASE_URL: file:./test.db
+
+      - name: Run unit and API tests
+        run: npm test
+        env:
+          DATABASE_URL: file:./test.db
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Prepare dev database for E2E
+        run: npx prisma db push
+        working-directory: server
+        env:
+          DATABASE_URL: file:./dev.db
+
+      - name: Run Playwright E2E tests
+        run: npm run test:e2e
+        env:
+          DATABASE_URL: file:./dev.db
+          PORT: 3000
