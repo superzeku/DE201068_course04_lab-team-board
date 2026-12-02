@@ -60,6 +60,13 @@ As a team member, I want to see the number of tasks in each column header so tha
 **Acceptance criteria:**
 - **AC1:** Given `Doing` has 3 tasks, when I view the board, then the `Doing` header shows `(3)`.
 
+### US-08 (Could) – Clear completed tasks
+As a team member, I want to clear all tasks in the `Done` column with one action so that finished work does not clutter the board.
+
+**Acceptance criteria:**
+- **AC1:** Given there are tasks in `Done`, when I click `Clear Done`, then `DELETE /api/tasks/done` removes all `done` tasks, returns `{ deletedCount }`, and leaves `todo` and `doing` tasks untouched.
+- **AC2:** Given `Done` has no tasks, when I view the `Done` column, then the `Clear Done` button is disabled.
+
 ## 4. Data Model
 ### `Task`
 | Field | Type | Constraints | Description |

@@ -1,5 +1,5 @@
 import { useEffect, useState, type SyntheticEvent } from 'react';
-import { createTask, deleteTask, fetchTasks, updateTask } from '../api/tasks';
+import { clearDoneTasks, createTask, deleteTask, fetchTasks, updateTask } from '../api/tasks';
 import { COLUMNS, type Task, type TaskStatus } from '../types';
 
 const MAX_TITLE_LENGTH = 80;
@@ -185,6 +185,16 @@ export function BoardPage() {
     }
   }
 
+  async function handleClearDone() {
+    try {
+      await clearDoneTasks();
+      setTasks((prev) => prev.filter((t) => t.status !== 'done'));
+      setError(null);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to clear done tasks');
+    }
+  }
+
   return (
     <div className="container">
       <header className="header">
@@ -286,7 +296,19 @@ export function BoardPage() {
             return (
               <section key={col.key} className="column">
                 <h2 className="column-header">
-                  {col.label} <span className="badge">({colTasks.length})</span>
+                  <span>
+                    {col.label} <span className="badge">({colTasks.length})</span>
+                  </span>
+                  {col.key === 'done' && (
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={handleClearDone}
+                      disabled={colTasks.length === 0}
+                    >
+                      Clear Done
+                    </button>
+                  )}
                 </h2>
                 <div className="column-list">
                   {colTasks.length === 0 ? (
