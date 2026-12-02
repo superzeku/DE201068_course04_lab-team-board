@@ -24,8 +24,25 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-export function fetchTasks(): Promise<Task[]> {
-  return request<Task[]>('/api/tasks');
+export interface TaskFilters {
+  q?: string;
+  assignee?: string;
+}
+
+export function fetchTasks(filters?: TaskFilters): Promise<Task[]> {
+  const params = new URLSearchParams();
+  const q = filters?.q?.trim();
+  const assignee = filters?.assignee?.trim();
+
+  if (q) {
+    params.set('q', q);
+  }
+  if (assignee) {
+    params.set('assignee', assignee);
+  }
+
+  const query = params.toString();
+  return request<Task[]>(query ? `/api/tasks?${query}` : '/api/tasks');
 }
 
 export function createTask(input: CreateTaskInput): Promise<Task> {

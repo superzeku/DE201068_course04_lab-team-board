@@ -4,11 +4,28 @@ import { COLUMNS, type Task, type TaskStatus } from '../types';
 
 const MAX_TITLE_LENGTH = 80;
 const MAX_ASSIGNEE_LENGTH = 40;
+const SEARCH_DEBOUNCE_MS = 300;
+const UNASSIGNED_FILTER = '__unassigned__';
+
+function collectAssignees(tasks: Task[]): string[] {
+  const names = new Set<string>();
+  for (const task of tasks) {
+    if (task.assignee) {
+      names.add(task.assignee);
+    }
+  }
+  return Array.from(names).sort((a, b) => a.localeCompare(b));
+}
 
 export function BoardPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [assigneeFilter, setAssigneeFilter] = useState('');
+  const [knownAssignees, setKnownAssignees] = useState<string[]>([]);
 
   const [title, setTitle] = useState('');
   const [assignee, setAssignee] = useState('');
@@ -21,11 +38,23 @@ export function BoardPage() {
   const [editError, setEditError] = useState<string | null>(null);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [searchQuery]);
+
+  useEffect(() => {
     let active = true;
-    fetchTasks()
+    fetchTasks({ q: debouncedQuery, assignee: assigneeFilter })
       .then((data) => {
         if (active) {
           setTasks(data);
+          if (!debouncedQuery.trim() && !assigneeFilter) {
+            setKnownAssignees(collectAssignees(data));
+          }
           setError(null);
         }
       })
@@ -42,7 +71,7 @@ export function BoardPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [debouncedQuery, assigneeFilter]);
 
   async function handleCreate(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -70,6 +99,14 @@ export function BoardPage() {
         assignee: trimmedAssignee || null,
       });
       setTasks((prev) => [created, ...prev]);
+      if (created.assignee) {
+        const createdAssignee = created.assignee;
+        setKnownAssignees((prev) =>
+          prev.includes(createdAssignee)
+            ? prev
+            : [...prev, createdAssignee].sort((a, b) => a.localeCompare(b)),
+        );
+      }
       setTitle('');
       setAssignee('');
     } catch (err: unknown) {
@@ -197,6 +234,48 @@ export function BoardPage() {
           {error}
         </div>
       )}
+
+      <section className="filter-bar" aria-label="Filter tasks">
+        <div className="field field-search">
+          <label htmlFor="filter-search">Search</label>
+          <input
+            id="filter-search"
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search tasks by title..."
+          />
+        </div>
+        <div className="field field-filter-assignee">
+          <label htmlFor="filter-assignee">Assignee</label>
+          <select
+            id="filter-assignee"
+            value={assigneeFilter}
+            onChange={(e) => setAssigneeFilter(e.target.value)}
+          >
+            <option value="">All assignees</option>
+            <option value={UNASSIGNED_FILTER}>Unassigned</option>
+            {knownAssignees.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+        {(searchQuery !== '' || assigneeFilter !== '') && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setSearchQuery('');
+              setDebouncedQuery('');
+              setAssigneeFilter('');
+            }}
+          >
+            Clear filters
+          </button>
+        )}
+      </section>
 
       {loading ? (
         <p className="loading">Loading tasks...</p>
