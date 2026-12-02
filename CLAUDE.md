@@ -47,3 +47,6 @@ Spec: `docs/PRD.md` (user stories `US-01`..`US-07`).
 - Never read, create, or edit `.env`. Use `.env.example` for documenting environment variables.
 - Do not add npm dependencies without asking first and explaining why.
 - Only implement what is asked. List suggestions separately.
+- Implement one plan step at a time, verify, and review `git diff` before committing (use `git add -A` so new files are included).
+- Empty query parameters mean "no filter", not "match nothing".
+- Keep progress notes for each story in `docs/notes/us-XX.md`.
