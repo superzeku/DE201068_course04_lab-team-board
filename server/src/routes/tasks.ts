@@ -15,11 +15,39 @@ function parseId(raw: string | string[] | undefined): number | null {
   return id;
 }
 
-tasksRouter.get('/', async (_req: Request, res: Response) => {
+const UNASSIGNED_FILTER = '__unassigned__';
+
+function parseQueryString(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') {
+    return undefined;
+  }
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+tasksRouter.get('/', async (req: Request, res: Response) => {
+  const q = parseQueryString(req.query.q);
+  const assignee = parseQueryString(req.query.assignee);
+
+  const where =
+    assignee === UNASSIGNED_FILTER
+      ? { assignee: null }
+      : assignee !== undefined
+        ? { assignee }
+        : undefined;
+
   const tasks = await prisma.task.findMany({
+    where,
     orderBy: { createdAt: 'desc' },
   });
-  res.json(tasks);
+
+  if (!q) {
+    res.json(tasks);
+    return;
+  }
+
+  const needle = q.toLowerCase();
+  res.json(tasks.filter((task) => task.title.toLowerCase().includes(needle)));
 });
 
 tasksRouter.get('/:id', async (req: Request, res: Response) => {
