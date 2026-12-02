@@ -64,3 +64,9 @@ export function deleteTask(id: number): Promise<{ deleted: boolean; id: number }
     method: 'DELETE',
   });
 }
+
+export function clearDoneTasks(): Promise<{ deletedCount: number }> {
+  return request<{ deletedCount: number }>('/api/tasks/done', {
+    method: 'DELETE',
+  });
+}

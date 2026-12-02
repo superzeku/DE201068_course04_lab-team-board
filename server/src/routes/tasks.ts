@@ -109,6 +109,14 @@ tasksRouter.put('/:id', async (req: Request, res: Response) => {
   res.json(updated);
 });
 
+tasksRouter.delete('/done', async (_req: Request, res: Response) => {
+  const result = await prisma.task.deleteMany({
+    where: { status: 'done' },
+  });
+
+  res.json({ deletedCount: result.count });
+});
+
 tasksRouter.delete('/:id', async (req: Request, res: Response) => {
   const id = parseId(req.params.id);
   if (id === null) {
