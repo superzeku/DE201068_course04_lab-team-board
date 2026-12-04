@@ -63,6 +63,10 @@ body {
   flex: 1 1 180px;
 }
 
+.field-priority {
+  flex: 0 1 140px;
+}
+
 .field label {
   font-size: 0.85rem;
   font-weight: 600;
@@ -107,6 +111,10 @@ select:focus {
 
 .field-filter-assignee {
   flex: 1 1 180px;
+}
+
+.field-filter-priority {
+  flex: 0 1 160px;
 }
 
 button {
@@ -231,9 +239,43 @@ button:disabled {
   gap: 8px;
 }
 
+.card-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .card-title {
   font-weight: 600;
   word-break: break-word;
+}
+
+.priority-badge {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.priority-high {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.priority-medium {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.priority-low {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
 }
 
 .card-meta {

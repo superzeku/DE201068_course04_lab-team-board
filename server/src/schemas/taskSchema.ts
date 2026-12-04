@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
 export const TASK_STATUSES = ['todo', 'doing', 'done'] as const;
+export const TASK_PRIORITIES = ['low', 'medium', 'high'] as const;
+
+export const prioritySchema = z.enum(TASK_PRIORITIES, {
+  errorMap: () => ({ message: 'Priority must be low, medium, or high' }),
+});
 
 const assigneeSchema = z
   .string()
@@ -15,6 +20,7 @@ export const createTaskSchema = z.object({
     .min(1, 'Title is required')
     .max(80, 'Title must be at most 80 characters'),
   status: z.enum(TASK_STATUSES).optional().default('todo'),
+  priority: prioritySchema.optional().default('medium'),
   assignee: assigneeSchema.nullable().optional().default(null),
 });
 
@@ -27,6 +33,7 @@ export const updateTaskSchema = z
       .max(80, 'Title must be at most 80 characters')
       .optional(),
     status: z.enum(TASK_STATUSES).optional(),
+    priority: prioritySchema.optional(),
     assignee: assigneeSchema.nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {

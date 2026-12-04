@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { prisma } from '../lib/prisma.js';
-import { createTaskSchema, updateTaskSchema } from '../schemas/taskSchema.js';
+import { createTaskSchema, prioritySchema, updateTaskSchema } from '../schemas/taskSchema.js';
 
 export const tasksRouter = Router();
 
@@ -28,16 +28,26 @@ function parseQueryString(raw: unknown): string | undefined {
 tasksRouter.get('/', async (req: Request, res: Response) => {
   const q = parseQueryString(req.query.q);
   const assignee = parseQueryString(req.query.assignee);
+  const priority = parseQueryString(req.query.priority);
 
-  const where =
-    assignee === UNASSIGNED_FILTER
-      ? { assignee: null }
-      : assignee !== undefined
-        ? { assignee }
-        : undefined;
+  const whereClause: { assignee?: string | null; priority?: string } = {};
+  if (assignee === UNASSIGNED_FILTER) {
+    whereClause.assignee = null;
+  } else if (assignee !== undefined) {
+    whereClause.assignee = assignee;
+  }
+  if (priority !== undefined) {
+    const parsedPriority = prioritySchema.safeParse(priority);
+    if (!parsedPriority.success) {
+      const message = parsedPriority.error.issues[0]?.message ?? 'Invalid priority filter';
+      res.status(400).json({ error: message });
+      return;
+    }
+    whereClause.priority = parsedPriority.data;
+  }
 
   const tasks = await prisma.task.findMany({
-    where,
+    where: Object.keys(whereClause).length > 0 ? whereClause : undefined,
     orderBy: { createdAt: 'desc' },
   });
 

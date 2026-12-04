@@ -8,6 +8,7 @@ function makeTask(overrides: Partial<Task>): Task {
     id: 1,
     title: 'Sample task',
     status: 'todo',
+    priority: 'medium',
     assignee: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',

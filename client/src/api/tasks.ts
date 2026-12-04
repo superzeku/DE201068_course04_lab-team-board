@@ -1,4 +1,4 @@
-import type { CreateTaskInput, Task, UpdateTaskInput } from '../types';
+import type { CreateTaskInput, Task, TaskPriority, UpdateTaskInput } from '../types';
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -27,18 +27,23 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 export interface TaskFilters {
   q?: string;
   assignee?: string;
+  priority?: TaskPriority | '';
 }
 
 export function fetchTasks(filters?: TaskFilters): Promise<Task[]> {
   const params = new URLSearchParams();
   const q = filters?.q?.trim();
   const assignee = filters?.assignee?.trim();
+  const priority = filters?.priority?.trim();
 
   if (q) {
     params.set('q', q);
   }
   if (assignee) {
     params.set('assignee', assignee);
+  }
+  if (priority) {
+    params.set('priority', priority);
   }
 
   const query = params.toString();
