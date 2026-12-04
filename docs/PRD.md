@@ -67,6 +67,14 @@ As a team member, I want to clear all tasks in the `Done` column with one action
 - **AC1:** Given there are tasks in `Done`, when I click `Clear Done`, then `DELETE /api/tasks/done` removes all `done` tasks, returns `{ deletedCount }`, and leaves `todo` and `doing` tasks untouched.
 - **AC2:** Given `Done` has no tasks, when I view the `Done` column, then the `Clear Done` button is disabled.
 
+### US-09 (Must – Sprint 2) – Set task priority and filter by priority
+As a team member, I want to assign a priority (`low`, `medium`, `high`) to each task and filter the board by priority so that our team focuses on urgent work first.
+
+**Acceptance criteria:**
+- **AC1:** Given I create a task without specifying a priority, then its `priority` defaults to `medium`; given I select `High` (or edit a task's priority to `Low`), then the saved priority persists across reloads and renders a priority badge on the task card.
+- **AC2:** Given a client sends `POST /api/tasks` or `PUT /api/tasks/:id` with an invalid priority (not `low`, `medium`, or `high`), then the server responds with HTTP 400 and JSON `{ "error": "<message>" }`.
+- **AC3:** Given tasks exist with different priorities, when I select `High` in the Priority filter (or request `GET /api/tasks?priority=high`), then only high-priority tasks are returned; an empty `priority` query parameter means no filter.
+
 ## 4. Data Model
 ### `Task`
 | Field | Type | Constraints | Description |
@@ -74,6 +82,7 @@ As a team member, I want to clear all tasks in the `Done` column with one action
 | `id` | Int | Primary key, auto-increment | Unique task identifier |
 | `title` | String | Required, 1–80 chars | Short task summary |
 | `status` | String | Enum: `todo` \| `doing` \| `done`, default `todo` | Kanban column |
+| `priority` | String | Enum: `low` \| `medium` \| `high`, default `medium` | Task urgency level |
 | `assignee` | String? | Optional, max 40 chars, nullable | Name of owner |
 | `createdAt` | DateTime | Default `now()` | Creation timestamp |
 | `updatedAt` | DateTime | Auto-updated | Last modification timestamp |
