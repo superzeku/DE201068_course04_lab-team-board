@@ -28,16 +28,20 @@ function parseQueryString(raw: unknown): string | undefined {
 tasksRouter.get('/', async (req: Request, res: Response) => {
   const q = parseQueryString(req.query.q);
   const assignee = parseQueryString(req.query.assignee);
+  const priority = parseQueryString(req.query.priority);
 
-  const where =
-    assignee === UNASSIGNED_FILTER
-      ? { assignee: null }
-      : assignee !== undefined
-        ? { assignee }
-        : undefined;
+  const whereClause: { assignee?: string | null; priority?: string } = {};
+  if (assignee === UNASSIGNED_FILTER) {
+    whereClause.assignee = null;
+  } else if (assignee !== undefined) {
+    whereClause.assignee = assignee;
+  }
+  if (priority !== undefined) {
+    whereClause.priority = priority;
+  }
 
   const tasks = await prisma.task.findMany({
-    where,
+    where: Object.keys(whereClause).length > 0 ? whereClause : undefined,
     orderBy: { createdAt: 'desc' },
   });
 

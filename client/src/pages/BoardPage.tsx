@@ -1,6 +1,13 @@
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import { clearDoneTasks, createTask, deleteTask, fetchTasks, updateTask } from '../api/tasks';
-import { COLUMNS, type Task, type TaskStatus } from '../types';
+import {
+  COLUMNS,
+  PRIORITIES,
+  PRIORITY_LABELS,
+  type Task,
+  type TaskPriority,
+  type TaskStatus,
+} from '../types';
 
 const MAX_TITLE_LENGTH = 80;
 const MAX_ASSIGNEE_LENGTH = 40;
@@ -25,16 +32,19 @@ export function BoardPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState('');
   const [knownAssignees, setKnownAssignees] = useState<string[]>([]);
 
   const [title, setTitle] = useState('');
   const [assignee, setAssignee] = useState('');
+  const [priority, setPriority] = useState<TaskPriority>('medium');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editAssignee, setEditAssignee] = useState('');
+  const [editPriority, setEditPriority] = useState<TaskPriority>('medium');
   const [editError, setEditError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -48,11 +58,11 @@ export function BoardPage() {
 
   useEffect(() => {
     let active = true;
-    fetchTasks({ q: debouncedQuery, assignee: assigneeFilter })
+    fetchTasks({ q: debouncedQuery, assignee: assigneeFilter, priority: priorityFilter })
       .then((data) => {
         if (active) {
           setTasks(data);
-          if (!debouncedQuery.trim() && !assigneeFilter) {
+          if (!debouncedQuery.trim() && !assigneeFilter && !priorityFilter) {
             setKnownAssignees(collectAssignees(data));
           }
           setError(null);
@@ -71,7 +81,7 @@ export function BoardPage() {
     return () => {
       active = false;
     };
-  }, [debouncedQuery, assigneeFilter]);
+  }, [debouncedQuery, assigneeFilter, priorityFilter]);
 
   async function handleCreate(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -97,6 +107,7 @@ export function BoardPage() {
       const created = await createTask({
         title: trimmedTitle,
         assignee: trimmedAssignee || null,
+        priority,
       });
       setTasks((prev) => [created, ...prev]);
       if (created.assignee) {
@@ -109,6 +120,7 @@ export function BoardPage() {
       }
       setTitle('');
       setAssignee('');
+      setPriority('medium');
     } catch (err: unknown) {
       setFormError(err instanceof Error ? err.message : 'Failed to create task');
     } finally {
@@ -120,6 +132,7 @@ export function BoardPage() {
     setEditingId(task.id);
     setEditTitle(task.title);
     setEditAssignee(task.assignee ?? '');
+    setEditPriority(task.priority);
     setEditError(null);
   }
 
@@ -127,6 +140,7 @@ export function BoardPage() {
     setEditingId(null);
     setEditTitle('');
     setEditAssignee('');
+    setEditPriority('medium');
     setEditError(null);
   }
 
@@ -147,6 +161,7 @@ export function BoardPage() {
       const updated = await updateTask(id, {
         title: trimmedTitle,
         assignee: trimmedAssignee || null,
+        priority: editPriority,
       });
       setTasks((prev) => prev.map((t) => (t.id === id ? updated : t)));
       cancelEdit();
@@ -228,6 +243,20 @@ export function BoardPage() {
               maxLength={MAX_ASSIGNEE_LENGTH}
             />
           </div>
+          <div className="field field-priority">
+            <label htmlFor="task-priority">Priority</label>
+            <select
+              id="task-priority"
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as TaskPriority)}
+            >
+              {PRIORITIES.map((p) => (
+                <option key={p.key} value={p.key}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </div>
           <button type="submit" className="btn-primary" disabled={submitting}>
             {submitting ? 'Adding...' : 'Add Task'}
           </button>
@@ -272,7 +301,22 @@ export function BoardPage() {
             ))}
           </select>
         </div>
-        {(searchQuery !== '' || assigneeFilter !== '') && (
+        <div className="field field-filter-priority">
+          <label htmlFor="filter-priority">Priority</label>
+          <select
+            id="filter-priority"
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+          >
+            <option value="">All priorities</option>
+            {PRIORITIES.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        {(searchQuery !== '' || assigneeFilter !== '' || priorityFilter !== '') && (
           <button
             type="button"
             className="btn-secondary"
@@ -280,6 +324,7 @@ export function BoardPage() {
               setSearchQuery('');
               setDebouncedQuery('');
               setAssigneeFilter('');
+              setPriorityFilter('');
             }}
           >
             Clear filters
@@ -333,6 +378,17 @@ export function BoardPage() {
                               aria-label="Edit assignee"
                               maxLength={MAX_ASSIGNEE_LENGTH}
                             />
+                            <select
+                              value={editPriority}
+                              onChange={(e) => setEditPriority(e.target.value as TaskPriority)}
+                              aria-label="Edit priority"
+                            >
+                              {PRIORITIES.map((p) => (
+                                <option key={p.key} value={p.key}>
+                                  {p.label}
+                                </option>
+                              ))}
+                            </select>
                             {editError && (
                               <p className="error-text" role="alert">
                                 {editError}
@@ -357,7 +413,12 @@ export function BoardPage() {
                           </div>
                         ) : (
                           <>
-                            <div className="card-title">{task.title}</div>
+                            <div className="card-header-row">
+                              <div className="card-title">{task.title}</div>
+                              <span className={`priority-badge priority-${task.priority}`}>
+                                {PRIORITY_LABELS[task.priority] ?? task.priority}
+                              </span>
+                            </div>
                             <div className="card-meta">
                               Owner: <span>{task.assignee ?? 'Unassigned'}</span>
                             </div>
