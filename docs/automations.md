@@ -84,9 +84,9 @@ Use the code-reviewer subagent on my branch.
 
 | Metric | Manual pre-PR review | With `code-reviewer` subagent |
 |---|---:|---:|
-| Time to review a feature branch diff against PRD & `CLAUDE.md` | ~15 min | **~1–2 min** |
-| Coverage of conventions (`{ "error": "..." }`, empty query params, `.env`, weak tests, stray `console.log`) | Easy to overlook 1–2 checklist items under time pressure | Checks all 5 dimensions systematically with exact `file:line` references |
-| Main conversation context impact | High (full diff pasted into main session) | Minimal (isolated subagent context returns only findings) |
+| Time to review `feat/us-09-task-priority` diff against PRD & `CLAUDE.md` | ~15 min | **1 min 30 sec** (Round 1) + **30 sec** (re-check) |
+| Real bugs caught (measured on `feat/us-09-task-priority`) | Easy to miss subtle filter/validation edge cases | Caught **4 MED + 4 LOW** real issues (unvalidated `?priority=`, stale UI state on create/edit under active filter, missing edit-priority test); **0 false positives**; **0 files modified** |
+| Main conversation context impact | High (full diff pasted into main session) | Minimal (isolated subagent context returns only findings + `Ready for PR: yes/no`) |
 
 **Safety**
 - **Read-only code editing block:** `Write` and `Edit` are omitted from `tools` AND explicitly listed in `disallowedTools: Write, Edit`, so the subagent cannot use file-editing tools.
