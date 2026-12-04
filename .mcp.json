@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    },
+    "holidays": {
+      "command": "node",
+      "args": ["${CLAUDE_PROJECT_DIR:-.}/tools/mcp-holidays/holidays-mcp-server.mjs"]
+    }
+  }
+}

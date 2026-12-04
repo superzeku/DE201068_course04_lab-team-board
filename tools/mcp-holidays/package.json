@@ -1,0 +1,15 @@
+{
+  "name": "teamboard-holidays-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Custom MCP server wrapping the free Nager.Date public holidays API for TeamBoard sprint planning",
+  "scripts": {
+    "start": "node holidays-mcp-server.mjs",
+    "test": "node test-mcp.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.25.0"
+  }
+}
