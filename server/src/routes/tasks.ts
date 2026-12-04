@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { prisma } from '../lib/prisma.js';
-import { createTaskSchema, updateTaskSchema } from '../schemas/taskSchema.js';
+import { createTaskSchema, prioritySchema, updateTaskSchema } from '../schemas/taskSchema.js';
 
 export const tasksRouter = Router();
 
@@ -37,7 +37,13 @@ tasksRouter.get('/', async (req: Request, res: Response) => {
     whereClause.assignee = assignee;
   }
   if (priority !== undefined) {
-    whereClause.priority = priority;
+    const parsedPriority = prioritySchema.safeParse(priority);
+    if (!parsedPriority.success) {
+      const message = parsedPriority.error.issues[0]?.message ?? 'Invalid priority filter';
+      res.status(400).json({ error: message });
+      return;
+    }
+    whereClause.priority = parsedPriority.data;
   }
 
   const tasks = await prisma.task.findMany({

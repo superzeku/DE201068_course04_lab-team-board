@@ -40,6 +40,7 @@ test('user can create, move across columns, reload, and delete a task', async ({
 
   const persistedCard = doneColumn.locator('article.card').filter({ hasText: uniqueTitle });
   await expect(persistedCard).toBeVisible();
+  await expect(persistedCard.locator('.priority-badge')).toHaveText('High');
 
   page.once('dialog', (dialog) => dialog.accept());
   await persistedCard.getByRole('button', { name: 'Delete' }).click();

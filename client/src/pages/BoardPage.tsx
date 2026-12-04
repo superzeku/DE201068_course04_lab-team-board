@@ -24,6 +24,27 @@ function collectAssignees(tasks: Task[]): string[] {
   return Array.from(names).sort((a, b) => a.localeCompare(b));
 }
 
+function matchesActiveFilters(
+  task: Task,
+  filters: { q: string; assignee: string; priority: TaskPriority | '' },
+): boolean {
+  const trimmedQ = filters.q.trim().toLowerCase();
+  if (trimmedQ && !task.title.toLowerCase().includes(trimmedQ)) {
+    return false;
+  }
+  if (filters.assignee === UNASSIGNED_FILTER) {
+    if (task.assignee !== null) {
+      return false;
+    }
+  } else if (filters.assignee && task.assignee !== filters.assignee) {
+    return false;
+  }
+  if (filters.priority && task.priority !== filters.priority) {
+    return false;
+  }
+  return true;
+}
+
 export function BoardPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,7 +53,7 @@ export function BoardPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState('');
-  const [priorityFilter, setPriorityFilter] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | ''>('');
   const [knownAssignees, setKnownAssignees] = useState<string[]>([]);
 
   const [title, setTitle] = useState('');
@@ -109,7 +130,15 @@ export function BoardPage() {
         assignee: trimmedAssignee || null,
         priority,
       });
-      setTasks((prev) => [created, ...prev]);
+      if (
+        matchesActiveFilters(created, {
+          q: debouncedQuery,
+          assignee: assigneeFilter,
+          priority: priorityFilter,
+        })
+      ) {
+        setTasks((prev) => [created, ...prev]);
+      }
       if (created.assignee) {
         const createdAssignee = created.assignee;
         setKnownAssignees((prev) =>
@@ -163,7 +192,15 @@ export function BoardPage() {
         assignee: trimmedAssignee || null,
         priority: editPriority,
       });
-      setTasks((prev) => prev.map((t) => (t.id === id ? updated : t)));
+      setTasks((prev) =>
+        matchesActiveFilters(updated, {
+          q: debouncedQuery,
+          assignee: assigneeFilter,
+          priority: priorityFilter,
+        })
+          ? prev.map((t) => (t.id === id ? updated : t))
+          : prev.filter((t) => t.id !== id),
+      );
       cancelEdit();
     } catch (err: unknown) {
       setEditError(err instanceof Error ? err.message : 'Failed to update task');
@@ -306,7 +343,7 @@ export function BoardPage() {
           <select
             id="filter-priority"
             value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}
+            onChange={(e) => setPriorityFilter(e.target.value as TaskPriority | '')}
           >
             <option value="">All priorities</option>
             {PRIORITIES.map((p) => (

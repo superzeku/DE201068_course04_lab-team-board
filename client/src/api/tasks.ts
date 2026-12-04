@@ -1,4 +1,4 @@
-import type { CreateTaskInput, Task, UpdateTaskInput } from '../types';
+import type { CreateTaskInput, Task, TaskPriority, UpdateTaskInput } from '../types';
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -27,7 +27,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 export interface TaskFilters {
   q?: string;
   assignee?: string;
-  priority?: string;
+  priority?: TaskPriority | '';
 }
 
 export function fetchTasks(filters?: TaskFilters): Promise<Task[]> {

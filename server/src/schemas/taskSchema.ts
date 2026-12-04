@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const TASK_STATUSES = ['todo', 'doing', 'done'] as const;
 export const TASK_PRIORITIES = ['low', 'medium', 'high'] as const;
 
-const prioritySchema = z.enum(TASK_PRIORITIES, {
+export const prioritySchema = z.enum(TASK_PRIORITIES, {
   errorMap: () => ({ message: 'Priority must be low, medium, or high' }),
 });
 

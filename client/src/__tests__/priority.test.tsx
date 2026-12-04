@@ -117,4 +117,73 @@ describe('BoardPage task priority (US-09)', () => {
     expect(screen.getByText('Urgent API fix')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/tasks?priority=high', expect.anything());
   });
+
+  it('edits task priority and hides card if updated priority no longer matches active filter', async () => {
+    const highTask = {
+      id: 7,
+      title: 'Critical migration',
+      status: 'todo',
+      priority: 'high',
+      assignee: 'Lan',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.startsWith('/api/tasks') && (!init?.method || init.method === 'GET')) {
+        return new Response(JSON.stringify([highTask]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url === '/api/tasks/7' && init?.method === 'PUT') {
+        const body = JSON.parse(String(init.body)) as {
+          title?: string;
+          assignee?: string | null;
+          priority?: string;
+        };
+        return new Response(
+          JSON.stringify({
+            ...highTask,
+            title: body.title ?? highTask.title,
+            assignee: body.assignee !== undefined ? body.assignee : highTask.assignee,
+            priority: body.priority ?? highTask.priority,
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        );
+      }
+      return new Response(JSON.stringify({ error: 'Not found' }), { status: 404 });
+    });
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<BoardPage />);
+    expect(await screen.findByText('Critical migration')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/priority/i, { selector: '#filter-priority' }), {
+      target: { value: 'high' },
+    });
+    expect(await screen.findByText('High', { selector: '.priority-badge' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Edit priority'), {
+      target: { value: 'low' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Critical migration')).not.toBeInTheDocument();
+    });
+
+    const putCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+    expect(putCall).toBeDefined();
+    expect(JSON.parse(String(putCall?.[1]?.body))).toMatchObject({
+      title: 'Critical migration',
+      priority: 'low',
+    });
+  });
 });

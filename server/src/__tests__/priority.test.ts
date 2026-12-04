@@ -64,5 +64,30 @@ describe('Task priority (US-09)', () => {
     const emptyFilter = await request(app).get('/api/tasks?priority=');
     expect(emptyFilter.status).toBe(200);
     expect(emptyFilter.body).toHaveLength(3);
+
+    const whitespaceFilter = await request(app).get('/api/tasks?priority=%20%20');
+    expect(whitespaceFilter.status).toBe(200);
+    expect(whitespaceFilter.body).toHaveLength(3);
+  });
+
+  it('GET /api/tasks returns 400 for invalid priority query param and supports combined filters', async () => {
+    await request(app)
+      .post('/api/tasks')
+      .send({ title: 'API rate limit', assignee: 'Lan', priority: 'high' });
+    await request(app)
+      .post('/api/tasks')
+      .send({ title: 'API docs', assignee: 'Lan', priority: 'low' });
+    await request(app)
+      .post('/api/tasks')
+      .send({ title: 'UI theme', assignee: 'Minh', priority: 'high' });
+
+    const invalidQuery = await request(app).get('/api/tasks?priority=urgent');
+    expect(invalidQuery.status).toBe(400);
+    expect(invalidQuery.body).toEqual({ error: 'Priority must be low, medium, or high' });
+
+    const combined = await request(app).get('/api/tasks?priority=high&assignee=Lan&q=api');
+    expect(combined.status).toBe(200);
+    expect(combined.body).toHaveLength(1);
+    expect(combined.body[0].title).toBe('API rate limit');
   });
 });
